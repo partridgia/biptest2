@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BIP-39 Word Spinner</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;background:#000;overflow:hidden}
+
+#root{
+  width:100vw;
+  height:100vh;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:0;
+  user-select:none;-webkit-user-select:none;touch-action:none;overflow:hidden;
+}
+
+#crosshair-h{position:absolute;left:0;right:0;height:1px;opacity:1;pointer-events:none;z-index:0}
+#crosshair-v{position:absolute;top:0;bottom:0;width:1px;opacity:1;pointer-events:none;z-index:0}
+
+/* Square: takes as much space as available minus button row (44px) and a little padding */
+#centre-box{
+  /* smallest of: 90vw, (100vh - 60px), 520px */
+  --box: min(90vw, calc(100vh - 60px), 520px);
+  width: var(--box);
+  height: var(--box);
+  flex-shrink: 0;
+  display:grid;
+  grid-template-columns:40px 1fr 40px;
+  grid-template-rows:40px 1fr 40px;
+  z-index:2;
+}
+
+.zone{
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;
+}
+#zt{grid-column:1/4;grid-row:1}
+#zb{grid-column:1/4;grid-row:3}
+#zl{grid-column:1;grid-row:2}
+#zr{grid-column:3;grid-row:2}
+#zc{
+  grid-column:2;grid-row:2;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;overflow:hidden;
+}
+
+.arrow-hint{
+  font-size:12px;font-weight:400;opacity:.2;
+  pointer-events:none;font-family:Arial,sans-serif;
+  transition:opacity .15s;line-height:1;
+}
+.zone:active .arrow-hint{opacity:.6}
+
+#word{
+  font-family:'Arial Black',Impact,sans-serif;
+  /* scale with the box size: roughly box * 0.16, clamped */
+  font-size:clamp(22px, calc(var(--box, 400px) * 0.16), 80px);
+  font-weight:900;letter-spacing:-2px;text-transform:uppercase;
+  text-align:center;pointer-events:none;line-height:1;transition:color .15s;
+  width:100%;
+}
+
+#stats{
+  display:flex;flex-direction:column;align-items:center;
+  margin-top:14px;gap:5px;pointer-events:none;width:100%;
+}
+#idx,#ltr,#letters{
+  font-family:Arial,sans-serif;font-size:11px;font-weight:700;
+  letter-spacing:3px;text-transform:uppercase;
+  text-align:center;line-height:1.4;white-space:nowrap;
+}
+#idx{opacity:.4}
+#ltr{opacity:.3}
+#letters{opacity:.3}
+
+/* Button row — fixed height, always rendered below the square */
+#btn-row{
+  height:44px;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  flex-shrink:0;
+  z-index:3;
+}
+#bbg,#bfg,#breset{
+  font-family:Arial,sans-serif;font-size:10px;font-weight:700;
+  letter-spacing:1px;text-transform:uppercase;
+  padding:5px 10px;border-radius:4px;cursor:pointer;
+  border:1px solid currentColor;opacity:.5;
+  transition:opacity .15s;background:transparent;
+  white-space:nowrap;
+}
+#bbg:hover,#bfg:hover,#breset:hover{opacity:1}
+</style>
+</head>
+<body>
+<div id="root" tabindex="0">
+  <div id="crosshair-h"></div>
+  <div id="crosshair-v"></div>
+
+  <div id="centre-box">
+    <div class="zone" id="zt"><span class="arrow-hint" id="at">&#8963;</span></div>
+    <div class="zone" id="zl"><span class="arrow-hint" id="al">&lt;</span></div>
+    <div id="zc">
+      <div id="word"></div>
+      <div id="stats">
+        <div id="idx"></div>
+        <div id="ltr"></div>
+        <div id="letters"></div>
+      </div>
+    </div>
+    <div class="zone" id="zr"><span class="arrow-hint" id="ar">&gt;</span></div>
+    <div class="zone" id="zb"><span class="arrow-hint" id="ab">&#8964;</span></div>
+  </div>
+
+  <div id="btn-row">
+    <button id="bbg">BG</button>
+    <button id="breset">AUTO</button>
+    <button id="bfg">TEXT</button>
+  </div>
+</div>
+
+<script>
+const W=["abandon","ability","able","about","above","absent","absorb","abstract","absurd","abuse","access","accident","account","accuse","achieve","acid","acoustic","acquire","across","act","action","actor","actress","actual","adapt","add","addict","address","adjust","admit","adult","advance","advice","aerobic","affair","afford","afraid","again","age","agent","agree","ahead","aim","air","airport","aisle","alarm","album","alcohol","alert","alien","all","alley","allow","almost","alone","alpha","already","also","alter","always","amateur","amazing","among","amount","amused","analyst","anchor","ancient","anger","angle","angry","animal","ankle","announce","annual","another","answer","antenna","antique","anxiety","any","apart","apology","appear","apple","approve","april","arch","arctic","area","arena","argue","arm","armed","armor","army","around","arrange","arrest","arrive","arrow","art","artefact","artist","artwork","ask","aspect","assault","asset","assist","assume","asthma","athlete","atom","attack","attend","attitude","attract","auction","audit","august","aunt","author","auto","autumn","average","avocado","avoid","awake","aware","away","awesome","awful","awkward","axis","baby","bachelor","bacon","badge","bag","balance","balcony","ball","bamboo","banana","banner","bar","barely","bargain","barrel","base","basic","basket","battle","beach","bean","beauty","because","become","beef","before","begin","behave","behind","believe","below","belt","bench","benefit","best","betray","better","between","beyond","bicycle","bid","bike","bind","biology","bird","birth","bitter","black","blade","blame","blanket","blast","bleak","bless","blind","blood","blossom","blouse","blue","blur","blush","board","boat","body","boil","bomb","bone","bonus","book","boost","border","boring","borrow","boss","bottom","bounce","box","boy","bracket","brain","brand","brass","brave","bread","breeze","brick","bridge","brief","bright","bring","brisk","broccoli","broken","bronze","broom","brother","brown","brush","bubble","buddy","budget","buffalo","build","bulb","bulk","bullet","bundle","bunker","burden","burger","burst","bus","business","busy","butter","buyer","buzz","cabbage","cabin","cable","cactus","cage","cake","call","calm","camera","camp","can","canal","cancel","candy","cannon","canoe","canvas","canyon","capable","capital","captain","car","carbon","card","cargo","carpet","carry","cart","case","cash","casino","castle","casual","cat","catalog","catch","category","cattle","caught","cause","caution","cave","ceiling","celery","cement","census","century","cereal","certain","chair","chalk","champion","change","chaos","chapter","charge","chase","chat","cheap","check","cheese","chef","cherry","chest","chicken","chief","child","chimney","choice","choose","chronic","chuckle","chunk","churn","cigar","cinnamon","circle","citizen","city","civil","claim","clap","clarify","claw","clay","clean","clerk","clever","click","client","cliff","climb","clinic","clip","clock","clog","close","cloth","cloud","clown","club","clump","cluster","clutch","coach","coast","coconut","code","coffee","coil","coin","collect","color","column","combine","come","comfort","comic","common","company","concert","conduct","confirm","congress","connect","consider","control","convince","cook","cool","copper","copy","coral","core","corn","correct","cost","cotton","couch","country","couple","course","cousin","cover","coyote","crack","cradle","craft","cram","crane","crash","crater","crawl","crazy","cream","credit","creek","crew","cricket","crime","crisp","critic","crop","cross","crouch","crowd","crucial","cruel","cruise","crumble","crunch","crush","cry","crystal","cube","culture","cup","cupboard","curious","current","curtain","curve","cushion","custom","cute","cycle","dad","damage","damp","dance","danger","daring","dash","daughter","dawn","day","deal","debate","debris","decade","december","decide","decline","decorate","decrease","deer","defense","define","defy","degree","delay","deliver","demand","demise","denial","dentist","deny","depart","depend","deposit","depth","deputy","derive","describe","desert","design","desk","despair","destroy","detail","detect","develop","device","devote","diagram","dial","diamond","diary","dice","diesel","diet","differ","digital","dignity","dilemma","dinner","dinosaur","direct","dirt","disagree","discover","disease","dish","dismiss","disorder","display","distance","divert","divide","divorce","dizzy","doctor","document","dog","doll","dolphin","domain","donate","donkey","donor","door","dose","double","dove","draft","dragon","drama","drastic","draw","dream","dress","drift","drill","drink","drip","drive","drop","drum","dry","duck","dumb","dune","during","dust","dutch","duty","dwarf","dynamic","eager","eagle","early","earn","earth","easily","east","easy","echo","ecology","economy","edge","edit","educate","effort","egg","eight","either","elbow","elder","electric","elegant","element","elephant","elevator","elite","else","embark","embody","embrace","emerge","emotion","employ","empower","empty","enable","enact","end","endless","endorse","enemy","energy","enforce","engage","engine","enhance","enjoy","enlist","enough","enrich","enroll","ensure","enter","entire","entry","envelope","episode","equal","equip","era","erase","erode","erosion","error","erupt","escape","essay","essence","estate","eternal","ethics","evidence","evil","evoke","evolve","exact","example","excess","exchange","excite","exclude","excuse","execute","exercise","exhaust","exhibit","exile","exist","exit","exotic","expand","expect","expire","explain","expose","express","extend","extra","eye","eyebrow","fabric","face","faculty","fade","faint","faith","fall","false","fame","family","famous","fan","fancy","fantasy","farm","fashion","fat","fatal","father","fatigue","fault","favorite","feature","february","federal","fee","feed","feel","female","fence","festival","fetch","fever","few","fiber","fiction","field","figure","file","film","filter","final","find","fine","finger","finish","fire","firm","first","fiscal","fish","fit","fitness","fix","flag","flame","flash","flat","flavor","flee","flight","flip","float","flock","floor","flower","fluid","flush","fly","foam","focus","fog","foil","fold","follow","food","foot","force","forest","forget","fork","fortune","forum","forward","fossil","foster","found","fox","fragile","frame","frequent","fresh","friend","fringe","frog","front","frost","frown","frozen","fruit","fuel","fun","funny","furnace","fury","future","gadget","gain","galaxy","gallery","game","gap","garage","garbage","garden","garlic","garment","gas","gasp","gate","gather","gauge","gaze","general","genius","genre","gentle","genuine","gesture","ghost","giant","gift","giggle","ginger","giraffe","girl","give","glad","glance","glare","glass","glide","glimpse","globe","gloom","glory","glove","glow","glue","goat","goddess","gold","good","goose","gorilla","gospel","gossip","govern","gown","grab","grace","grain","grant","grape","grass","gravity","great","green","grid","grief","grit","grocery","group","grow","grunt","guard","guess","guide","guilt","guitar","gun","gym","habit","hair","half","hammer","hamster","hand","happy","harbor","hard","harsh","harvest","hat","have","hawk","hazard","head","health","heart","heavy","hedgehog","height","hello","helmet","help","hen","hero","hidden","high","hill","hint","hip","hire","history","hobby","hockey","hold","hole","holiday","hollow","home","honey","hood","hope","horn","horror","horse","hospital","host","hotel","hour","hover","hub","huge","human","humble","humor","hundred","hungry","hunt","hurdle","hurry","hurt","husband","hybrid","ice","icon","idea","identify","idle","ignore","ill","illegal","illness","image","imitate","immense","immune","impact","impose","improve","impulse","inch","include","income","increase","index","indicate","indoor","industry","infant","inflict","inform","inhale","inherit","initial","inject","injury","inmate","inner","innocent","input","inquiry","insane","insect","inside","inspire","install","intact","interest","into","invest","invite","involve","iron","island","isolate","issue","item","ivory","jacket","jaguar","jar","jazz","jealous","jeans","jelly","jewel","job","join","joke","journey","joy","judge","juice","jump","jungle","junior","junk","just","kangaroo","keen","keep","ketchup","key","kick","kid","kidney","kind","kingdom","kiss","kit","kitchen","kite","kitten","kiwi","knee","knife","knock","know","lab","label","labor","ladder","lady","lake","lamp","language","laptop","large","later","latin","laugh","laundry","lava","law","lawn","lawsuit","layer","lazy","leader","leaf","learn","leave","lecture","left","leg","legal","legend","leisure","lemon","lend","length","lens","leopard","lesson","letter","level","liar","liberty","library","license","life","lift","light","like","limb","limit","link","lion","liquid","list","little","live","lizard","load","loan","lobster","local","lock","logic","lonely","long","loop","lottery","loud","lounge","love","loyal","lucky","luggage","lumber","lunar","lunch","luxury","lyrics","machine","mad","magic","magnet","maid","mail","main","major","make","mammal","man","manage","mandate","mango","mansion","manual","maple","marble","march","margin","marine","market","marriage","mask","mass","master","match","material","math","matrix","matter","maximum","maze","meadow","mean","measure","meat","mechanic","medal","media","melody","melt","member","memory","mention","menu","mercy","merge","merit","merry","mesh","message","metal","method","middle","midnight","milk","million","mimic","mind","minimum","minor","minute","miracle","mirror","misery","miss","mistake","mix","mixed","mixture","mobile","model","modify","mom","moment","monitor","monkey","monster","month","moon","moral","more","morning","mosquito","mother","motion","motor","mountain","mouse","move","movie","much","muffin","mule","multiply","muscle","museum","mushroom","music","must","mutual","myself","mystery","myth","naive","name","napkin","narrow","nasty","nation","nature","near","neck","need","negative","neglect","neither","nephew","nerve","nest","net","network","neutral","never","news","next","nice","night","noble","noise","nominee","noodle","normal","north","nose","notable","note","nothing","notice","novel","now","nuclear","number","nurse","nut","oak","obey","object","oblige","obscure","observe","obtain","obvious","occur","ocean","october","odor","off","offer","office","often","oil","okay","old","olive","olympic","omit","once","one","onion","online","only","open","opera","opinion","oppose","option","orange","orbit","orchard","order","ordinary","organ","orient","original","orphan","ostrich","other","outdoor","outer","output","outside","oval","oven","over","own","owner","oxygen","oyster","ozone","pact","paddle","page","pair","palace","palm","panda","panel","panic","panther","paper","parade","parent","park","parrot","party","pass","patch","path","patient","patrol","pattern","pause","pave","payment","peace","peanut","pear","peasant","pelican","pen","penalty","pencil","people","pepper","perfect","permit","person","pet","phone","photo","phrase","physical","piano","picnic","picture","piece","pig","pigeon","pill","pilot","pink","pioneer","pipe","pistol","pitch","pizza","place","planet","plastic","plate","play","please","pledge","pluck","plug","plunge","poem","poet","point","polar","pole","police","pond","pony","pool","popular","portion","position","possible","post","potato","pottery","poverty","powder","power","practice","praise","predict","prefer","prepare","present","pretty","prevent","price","pride","primary","print","priority","prison","private","prize","problem","process","produce","profit","program","project","promote","proof","property","prosper","protect","proud","provide","public","pudding","pull","pulp","pulse","pumpkin","punch","pupil","puppy","purchase","purity","purpose","purse","push","put","puzzle","pyramid","quality","quantum","quarter","question","quick","quit","quiz","quote","rabbit","raccoon","race","rack","radar","radio","rail","rain","raise","rally","ramp","ranch","random","range","rapid","rare","rate","rather","raven","raw","razor","ready","real","reason","rebel","rebuild","recall","receive","recipe","record","recycle","reduce","reflect","reform","refuse","region","regret","regular","reject","relax","release","relief","rely","remain","remember","remind","remove","render","renew","rent","reopen","repair","repeat","replace","report","require","rescue","resemble","resist","resource","response","result","retire","retreat","return","reunion","reveal","review","reward","rhythm","rib","ribbon","rice","rich","ride","ridge","rifle","right","rigid","ring","riot","ripple","risk","ritual","rival","river","road","roast","robot","robust","rocket","romance","roof","rookie","room","rose","rotate","rough","round","route","royal","rubber","rude","rug","rule","run","runway","rural","sad","saddle","sadness","safe","sail","salad","salmon","salon","salt","salute","same","sample","sand","satisfy","satoshi","sauce","sausage","save","say","scale","scan","scare","scatter","scene","scheme","school","science","scissors","scorpion","scout","scrap","screen","script","scrub","sea","search","season","seat","second","secret","section","security","seed","seek","segment","select","sell","seminar","senior","sense","sentence","series","service","session","settle","setup","seven","shadow","shaft","shallow","share","shed","shell","sheriff","shield","shift","shine","ship","shiver","shock","shoe","shoot","shop","short","shoulder","shove","shrimp","shrug","shuffle","shy","sibling","sick","side","siege","sight","sign","silent","silk","silly","silver","similar","simple","since","sing","siren","sister","situate","six","size","skate","sketch","ski","skill","skin","skirt","skull","slab","slam","sleep","slender","slice","slide","slight","slim","slogan","slot","slow","slush","small","smart","smile","smoke","smooth","snack","snake","snap","sniff","snow","soap","soccer","social","sock","soda","soft","solar","soldier","solid","solution","solve","someone","song","soon","sorry","sort","soul","sound","soup","source","south","space","spare","spatial","spawn","speak","special","speed","spell","spend","sphere","spice","spider","spike","spin","spirit","split","spoil","sponsor","spoon","sport","spot","spray","spread","spring","spy","square","squeeze","squirrel","stable","stadium","staff","stage","stairs","stamp","stand","start","state","stay","steak","steel","stem","step","stereo","stick","still","sting","stock","stomach","stone","stool","story","stove","strategy","street","strike","strong","struggle","student","stuff","stumble","style","subject","submit","subway","success","such","sudden","suffer","sugar","suggest","suit","summer","sun","sunny","sunset","super","supply","supreme","sure","surface","surge","surprise","surround","survey","suspect","sustain","swallow","swamp","swap","swarm","swear","sweet","swift","swim","swing","switch","sword","symbol","symptom","syrup","system","table","tackle","tag","tail","talent","talk","tank","tape","target","task","taste","tattoo","taxi","teach","team","tell","ten","tenant","tennis","tent","term","test","text","thank","that","theme","then","theory","there","they","thing","this","thought","three","thrive","throw","thumb","thunder","ticket","tide","tiger","tilt","timber","time","tiny","tip","tired","tissue","title","toast","tobacco","today","toddler","toe","together","toilet","token","tomato","tomorrow","tone","tongue","tonight","tool","tooth","top","topic","topple","torch","tornado","tortoise","toss","total","tourist","toward","tower","town","toy","track","trade","traffic","tragic","train","transfer","trap","trash","travel","tray","treat","tree","trend","trial","tribe","trick","trigger","trim","trip","trophy","trouble","truck","true","truly","trumpet","trust","truth","try","tube","tuition","tumble","tuna","tunnel","turkey","turn","turtle","twelve","twenty","twice","twin","twist","two","type","typical","ugly","umbrella","unable","unaware","uncle","uncover","under","undo","unfair","unfold","unhappy","uniform","unique","unit","universe","unknown","unlock","until","unusual","unveil","update","upgrade","uphold","upon","upper","upset","urban","urge","usage","use","used","useful","useless","usual","utility","vacant","vacuum","vague","valid","valley","valve","van","vanish","vapor","various","vast","vault","vehicle","velvet","vendor","venture","venue","verb","verify","version","very","vessel","veteran","viable","vibrant","vicious","victory","video","view","village","vintage","violin","virtual","virus","visa","visit","visual","vital","vivid","vocal","voice","void","volcano","volume","vote","voyage","wage","wagon","wait","walk","wall","walnut","want","warfare","warm","warrior","wash","wasp","waste","water","wave","way","wealth","weapon","wear","weasel","weather","web","wedding","weekend","weird","welcome","west","wet","whale","what","wheat","wheel","when","where","whip","whisper","wide","width","wife","wild","will","win","window","wine","wing","wink","winner","winter","wire","wisdom","wise","wish","witness","wolf","woman","wonder","wood","wool","word","work","world","worry","worth","wrap","wreck","wrestle","wrist","write","wrong","yard","year","yellow","you","young","youth","zebra","zero","zone","zoo"];
+
+const letterGroups={};
+W.forEach((w,i)=>{const l=w[0];if(!letterGroups[l])letterGroups[l]=[];letterGroups[l].push(i);});
+const minLen=3,maxLen=8;
+
+const LEN_COLS={3:null,4:'#00ff44',5:'#ff00ff',6:'#00ffff',7:'#ffe600',8:'#ff2020'};
+const BG_COLS=['#000000','#ffffff'];
+const FG_COLS=['#ffffff','#000000','#ff00ff','#00ffff','#ffe600','#00ff44','#ff2020'];
+
+let bi=0,fi=0,autoColor=true;
+let ci=0,spinning=true,tid=null;
+
+const root=document.getElementById('root');
+const box=document.getElementById('centre-box');
+const we=document.getElementById('word');
+const ie=document.getElementById('idx'),le=document.getElementById('ltr'),lte=document.getElementById('letters');
+const bb=document.getElementById('bbg'),bf=document.getElementById('bfg'),br=document.getElementById('breset');
+const chH=document.getElementById('crosshair-h'),chV=document.getElementById('crosshair-v');
+
+function autoFgForWord(word){
+  const len=Math.min(Math.max(word.length,3),8);
+  if(len===3)return BG_COLS[bi]==='#000000'?'#ffffff':'#000000';
+  return LEN_COLS[len];
+}
+function currentFg(){return autoColor?autoFgForWord(W[ci]):FG_COLS[fi];}
+
+function updateCrosshair(){
+  const rootRect=root.getBoundingClientRect();
+  const boxRect=box.getBoundingClientRect();
+  const PAD=20;
+  const yFrac=ci/(W.length-1);
+  chH.style.top=(boxRect.top-rootRect.top+PAD+yFrac*(boxRect.height-PAD*2))+'px';
+  const wl=Math.min(Math.max(W[ci].length,minLen),maxLen);
+  const xFrac=(wl-minLen)/(maxLen-minLen);
+  chV.style.left=(boxRect.left-rootRect.left+PAD+xFrac*(boxRect.width-PAD*2))+'px';
+}
+
+function paintChrome(fg){
+  root.style.background=BG_COLS[bi];
+  [bb,bf,br].forEach(b=>{b.style.color=fg;b.style.borderColor=fg;});
+  br.style.opacity=autoColor?'0.2':'0.5';
+  chH.style.background=fg;chV.style.background=fg;
+  document.querySelectorAll('.arrow-hint').forEach(el=>el.style.color=fg);
+  [ie,le,lte].forEach(el=>el.style.color=fg);
+}
+
+function show(){
+  const word=W[ci];
+  we.textContent=word.toUpperCase();
+  ie.textContent=(ci+1)+' / '+W.length;
+  const l=word[0],grp=letterGroups[l];
+  le.textContent=l.toUpperCase()+' \u00B7 '+(grp.indexOf(ci)+1)+' / '+grp.length;
+  lte.textContent='LETTERS \u00B7 '+word.length+' / '+maxLen;
+  const fg=currentFg();
+  we.style.color=fg;
+  paintChrome(fg);
+  updateCrosshair();
+}
+
+function go(){spinning=true;tid=setInterval(()=>{ci=(ci+1)%W.length;show();},80);}
+function stop(){spinning=false;clearInterval(tid);}
+function nxtL(){const c=W[ci][0];for(let i=ci+1;i<W.length;i++)if(W[i][0]!==c)return i;return 0;}
+function prvL(){const c=W[ci][0];let i=ci-1;while(i>=0&&W[i][0]===c)i--;if(i<0)return W.length-1;const p=W[i][0];while(i>0&&W[i-1][0]===p)i--;return i;}
+function fl(id){const e=document.getElementById(id);e.style.opacity='0.6';setTimeout(()=>e.style.opacity='0.2',200);}
+
+function hT(){if(spinning)stop();ci=(ci-1+W.length)%W.length;show();fl('at');}
+function hB(){if(spinning)stop();ci=(ci+1)%W.length;show();fl('ab');}
+function hL(){if(spinning)stop();ci=prvL();show();fl('al');}
+function hR(){if(spinning)stop();ci=nxtL();show();fl('ar');}
+
+document.getElementById('zc').addEventListener('click',()=>spinning?stop():go());
+document.getElementById('zc').addEventListener('touchend',e=>{e.preventDefault();spinning?stop():go();});
+[['zt',hT],['zb',hB],['zl',hL],['zr',hR]].forEach(([d,fn])=>{
+  const z=document.getElementById(d);
+  z.addEventListener('click',fn);
+  z.addEventListener('touchend',e=>{e.preventDefault();fn();});
+});
+document.addEventListener('keydown',e=>{
+  const m={ArrowUp:hT,ArrowDown:hB,ArrowLeft:hL,ArrowRight:hR};
+  if(m[e.key]){e.preventDefault();m[e.key]();}
+});
+
+function doBg(){
+  bi=(bi+1)%2;
+  if(!autoColor){while(FG_COLS[fi]===BG_COLS[bi])fi=(fi+1)%FG_COLS.length;}
+  show();
+}
+bb.addEventListener('click',e=>{e.stopPropagation();doBg();});
+bb.addEventListener('touchend',e=>{e.preventDefault();e.stopPropagation();doBg();});
+
+function doFg(){
+  autoColor=false;
+  let n=(fi+1)%FG_COLS.length;
+  while(FG_COLS[n]===BG_COLS[bi])n=(n+1)%FG_COLS.length;
+  fi=n;show();
+}
+bf.addEventListener('click',e=>{e.stopPropagation();doFg();});
+bf.addEventListener('touchend',e=>{e.preventDefault();e.stopPropagation();doFg();});
+
+function doReset(){autoColor=true;show();}
+br.addEventListener('click',e=>{e.stopPropagation();doReset();});
+br.addEventListener('touchend',e=>{e.preventDefault();e.stopPropagation();doReset();});
+
+// ── Save 2048×2048 JPEG — reads live DOM positions to mirror the screen exactly ──
+function saveJpeg(){
+  try{
+    const SIZE=2048;
+    const cv=document.createElement('canvas');
+    cv.width=SIZE;cv.height=SIZE;
+    const x=cv.getContext('2d');
+    const bg=BG_COLS[bi],fg=currentFg();
+
+    x.fillStyle=bg;x.fillRect(0,0,SIZE,SIZE);
+
+    // ── Crosshair: read the LIVE pixel positions of the lines, then
+    //    re-express them as fractions of the box and map to canvas ──
+    const rootRect=root.getBoundingClientRect();
+    const boxRect=box.getBoundingClientRect();
+    const PAD=20;
+
+    const yFrac=ci/(W.length-1);
+    const yBoxFrac=(PAD+yFrac*(boxRect.height-PAD*2))/boxRect.height;
+    const yCanvas=yBoxFrac*SIZE;
+
+    const wl=Math.min(Math.max(W[ci].length,minLen),maxLen);
+    const xFrac=(wl-minLen)/(maxLen-minLen);
+    const xBoxFrac=(PAD+xFrac*(boxRect.width-PAD*2))/boxRect.width;
+    const xCanvas=xBoxFrac*SIZE;
+
+    x.strokeStyle=fg;x.globalAlpha=1;x.lineWidth=2;
+    x.beginPath();x.moveTo(0,yCanvas);x.lineTo(SIZE,yCanvas);x.stroke();
+    x.beginPath();x.moveTo(xCanvas,0);x.lineTo(xCanvas,SIZE);x.stroke();
+
+    // ── Word: read the live rendered font size and scale to canvas ──
+    const liveFontPx=parseFloat(getComputedStyle(we).fontSize)||48;
+    const scaleFactor=SIZE/boxRect.height;
+    let wordFs=Math.round(liveFontPx*scaleFactor);
+    x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';
+    x.font='900 '+wordFs+'px "Arial Black",Arial,sans-serif';
+    // Shrink if word is wider than 88% of canvas
+    while(x.measureText(W[ci].toUpperCase()).width>SIZE*0.88&&wordFs>30){
+      wordFs-=4;x.font='900 '+wordFs+'px "Arial Black",Arial,sans-serif';
+    }
+
+    // Vertical centre of #zc within the box, mapped to canvas
+    const zcRect=document.getElementById('zc').getBoundingClientRect();
+    const zcCentreY=zcRect.top-boxRect.top+zcRect.height/2;
+    const zcCentreYCanvas=(zcCentreY/boxRect.height)*SIZE;
+
+    // Word sits at the top portion of #zc — mirror the stats offset
+    const statsEl=document.getElementById('stats');
+    const statsH=statsEl.offsetHeight;
+    const marginTop=14; // px live
+    const totalContentH=we.offsetHeight+marginTop+statsH;
+    const wordCentreY=zcCentreYCanvas - (totalContentH*scaleFactor)/2 + (we.offsetHeight*scaleFactor)/2;
+
+    x.fillText(W[ci].toUpperCase(),SIZE/2,wordCentreY);
+
+    // ── Stats: read live font size, scale, reproduce same gap ──
+    const liveStatPx=parseFloat(getComputedStyle(ie).fontSize)||11;
+    const statFs=Math.round(liveStatPx*scaleFactor);
+    const liveGap=5;
+    const statLineH=(liveStatPx+liveGap)*scaleFactor;
+    const statMarginTop=marginTop*scaleFactor;
+    let statY=wordCentreY+(we.offsetHeight*scaleFactor)/2+statMarginTop+statFs/2;
+
+    x.font='700 '+statFs+'px Arial,sans-serif';
+    x.letterSpacing='0.27em';
+
+    const grp=letterGroups[W[ci][0]];
+
+    x.globalAlpha=0.4;
+    x.fillText((ci+1)+' / '+W.length,SIZE/2,statY);
+    statY+=statLineH;
+
+    x.globalAlpha=0.3;
+    x.fillText(W[ci][0].toUpperCase()+' \u00B7 '+(grp.indexOf(ci)+1)+' / '+grp.length,SIZE/2,statY);
+    statY+=statLineH;
+
+    x.fillText('LETTERS \u00B7 '+W[ci].length+' / '+maxLen,SIZE/2,statY);
+
+    x.globalAlpha=1;x.letterSpacing='0';
+
+    const a=document.createElement('a');
+    a.download='bip39-'+W[ci]+'.jpg';
+    a.href=cv.toDataURL('image/jpeg',0.95);a.click();
+  }catch(err){console.error(err);}
+}
+
+document.addEventListener('contextmenu',e=>{e.preventDefault();saveJpeg();});
+let lpt=null;
+const centre=document.getElementById('zc');
+centre.addEventListener('touchstart',e=>{lpt=setTimeout(()=>{lpt=null;saveJpeg();},600);},{passive:true});
+centre.addEventListener('touchend',e=>{if(lpt){clearTimeout(lpt);lpt=null;}});
+centre.addEventListener('touchmove',e=>{if(lpt){clearTimeout(lpt);lpt=null;}},{passive:true});
+
+window.addEventListener('resize',()=>updateCrosshair());
+screen.orientation&&screen.orientation.addEventListener('change',()=>setTimeout(updateCrosshair,100));
+
+requestAnimationFrame(()=>{show();go();root.focus();});
+</script>
+</body>
+</html>
